@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| Versi | 1.2 |
+| Versi | 1.3 (sesuai aplikasi yang dibangun) |
 | Tanggal | 22 Desember 2026 |
 | Pemilik produk | Kepala Labkom |
-| Platform | Google Apps Script (Web App), Google Sheets, Google Drive |
+| Platform | Tampilan di GitHub Pages. Server: Google Apps Script sebagai REST API JSON, dengan Google Sheets dan Google Drive |
 
 ---
 
@@ -56,7 +56,7 @@ Hak akses **wajib diperiksa di server** pada setiap permintaan. Kolom harga tida
 
 ### 4.1 Skema Google Sheets
 
-Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Relasi memakai `id`, bukan nama.
+Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Relasi memakai `id`, bukan nama. Untuk aset, `id` sekaligus menjadi kode aset.
 
 **Lokasi**
 
@@ -65,14 +65,14 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 | nama | Contoh: Labkom, Kantor TU |
 | jenis | Lab / Kantor |
 | penanggung_jawab | Teks |
-| susunan_kursi | Khusus Lab, contoh `A:5,B:6,C:5,D:5,E:6,F:6,Guru:1` |
+| susunan_kursi | Khusus Lab, contoh `A:5,B:6,C:5,D:5,E:6,F:6,Guru:D-E`. Baris ditulis dari timur ke barat |
 | aktif | Ya / Tidak |
 
 **PC**
 
 | Kolom | Keterangan |
 |---|---|
-| kode_aset | Unik, otomatis, contoh `PC-0001` |
+| id | Kode aset. Unik, otomatis, contoh `PC-0001` |
 | lokasi_id | Relasi ke Lokasi |
 | nomor_duduk | Contoh `A1`, atau `Guru` untuk PC Guru. Wajib jika lokasi Lab dan harus ada di susunan kursi, kosong jika Kantor |
 | pengguna_pc | Opsional, untuk PC kantor |
@@ -89,8 +89,9 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 
 | Kolom | Keterangan |
 |---|---|
-| kode_aset | Unik, otomatis, contoh `PR-0001` |
+| id | Kode aset. Unik, otomatis, contoh `PR-0001` |
 | lokasi_id, merek_tipe | Lokasi dan tipe printer |
+| tinta | Merek tinta yang dipakai, sama dengan `merek_tipe` di Stok_Tinta |
 | jenis_tinta | Botol / Cartridge / Toner |
 | warna_aktif | `CMYK` atau `K` untuk printer hitam-putih |
 | level_c, level_m, level_y, level_k | 0–100 persen, perkiraan petugas |
@@ -102,7 +103,7 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 
 | Kolom | Keterangan |
 |---|---|
-| kode_aset | Unik, otomatis, contoh `PL-0001` |
+| id | Kode aset. Unik, otomatis, contoh `PL-0001` |
 | jenis | Proyektor, switch, router, UPS, scanner, dan lainnya |
 | lokasi_id, merek_tipe, spesifikasi | Teks/relasi |
 | tahun_beli, harga_awal | Angka |
@@ -125,8 +126,7 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 |---|---|
 | merek_tipe, warna | Contoh: Epson 003, C/M/Y/K |
 | satuan | Botol / Cartridge / Toner |
-| printer_cocok | Daftar id printer |
-| stok | Hasil hitungan dari Mutasi_Tinta |
+| stok | Diperbarui bersama setiap Mutasi_Tinta |
 | stok_minimum | Batas peringatan |
 | aktif | Ya / Tidak |
 
@@ -150,9 +150,9 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 | level_sebelum, level_sesudah | 0–100 persen |
 | dibatalkan | Ya / Tidak |
 
-**Pengguna:** `nama`, `username`, `peran`, `hash_sandi`, `salt`, `aktif`.
+**Pengguna:** `nama`, `username`, `peran`, `aktif`, `wajib_ganti`. Hash sandi dan salt disimpan di Script Properties, tidak di spreadsheet.
 
-**Log_Aktivitas:** `waktu`, `pengguna`, `aksi`, `tabel`, `data_id`, `ringkasan`. Mencatat perpindahan lokasi, perubahan status, penyesuaian stok, dan pembatalan.
+**Log_Aktivitas:** `waktu`, `pengguna`, `aksi`, `ringkasan`. Mencatat setiap perubahan data.
 
 ### 4.2 Aturan Data Penting
 
@@ -181,8 +181,8 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 ### 5.2 Dashboard
 - Kartu ringkasan: total aset aktif, Baik, Rusak, Diperbaiki, Keluar, dan total harga beli aset aktif.
 - Peringatan stok tinta minimum dan kerusakan yang belum selesai.
-- Grafik kerusakan per bulan, pemakaian tinta per warna, dan aset per lokasi.
-- Setiap kartu dan grafik dapat diketuk untuk membuka daftar terkait.
+- Grafik kerusakan per bulan dan pemakaian tinta per warna. Aset per lokasi ada di Laporan.
+- Kartu status dan daftar dapat diketuk untuk membuka rinciannya.
 
 ### 5.3 Denah Lab
 - Denah mengikuti posisi ruangan: utara di atas, selatan di bawah, timur di kanan.
@@ -202,7 +202,7 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 - Empat tab terpisah: **PC Lab**, **PC Kantor**, Printer, dan Perangkat Lain.
 - Tab PC Lab memiliki dua tampilan: **Denah duduk** dan **Daftar** dengan filter baris A–F dan PC Guru.
 - Tab PC Kantor memakai filter lokasi dan menampilkan nama pengguna PC.
-- Pencarian menurut kode, merek, lokasi, atau nomor duduk. Filter menurut lokasi, status, tahun, dan jenis penyimpanan.
+- Pencarian menurut kode, merek, lokasi, atau nomor duduk. Filter menurut lokasi atau baris, dan status.
 - Form menyesuaikan lokasi: nomor duduk untuk Lab, nama pengguna untuk Kantor.
 - Tombol **Duplikat PC** menyalin spesifikasi ke kursi kosong berikutnya, agar pendataan satu lab cepat.
 - **Tandai Keluar** meminta tanggal, alasan (dihibahkan, dijual, hilang, rusak total, lainnya), dan konfirmasi.
@@ -245,10 +245,10 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 
 | Laporan | Filter | Isi |
 |---|---|---|
-| Aset per lokasi | Lokasi, jenis, status, tahun | Spesifikasi, tahun, harga, dan total |
-| Kerusakan | Periode, lokasi, aset | Keluhan, tindakan, dan total biaya |
-| Pemakaian tinta | Periode, printer, warna | Jumlah pengisian per printer dan warna |
-| Pembelian dan stok tinta | Periode, tinta, toko | Pembelian, penyesuaian, dan stok akhir |
+| Aset per lokasi | Lokasi | Spesifikasi, tahun, harga, dan total |
+| Kerusakan | Periode, lokasi | Keluhan, tindakan, dan total biaya |
+| Pemakaian tinta | Periode, lokasi | Jumlah pengisian per printer dan warna |
+| Pembelian dan stok tinta | Periode | Pembelian, penyesuaian, dan stok akhir |
 
 Setiap laporan memiliki tabel, grafik ringkas, serta tombol **Unduh Excel** dan **Unduh PDF**.
 
@@ -269,7 +269,7 @@ Setiap laporan memiliki tabel, grafik ringkas, serta tombol **Unduh Excel** dan 
 | Pengiriman ganda karena sinyal buruk | Tombol nonaktif saat menyimpan dan setiap kiriman memiliki id unik |
 | Foto HP berukuran besar | Diperkecil di HP menjadi maksimal 1280 px dan sekitar 300 KB |
 | Kuota email harian | Satu email rangkuman per hari |
-| Data terus bertambah | Tabel per halaman, dan riwayat dimuat menurut periode |
+| Data terus bertambah | Aplikasi memuat 1.500 baris terbaru tiap riwayat. Seluruh data tetap ada di spreadsheet |
 
 Data harga tidak disimpan di cache perangkat. Cache perangkat dihapus saat logout.
 
@@ -310,7 +310,7 @@ Latar putih bersih, kartu membulat, dan bayangan tipis. Warna antarmuka dibuat t
 |---|---|
 | HP (di bawah 768 px) | Menu bawah: Beranda, Aset, Tinta, Kerusakan, Lainnya. Tabel menjadi daftar ringkas. Denah muat selebar layar. Empat tabung tetap satu baris |
 | Tablet (768–1023 px) | Menu samping ringkas dan kartu dua kolom |
-| Desktop (1024 px ke atas) | Menu samping penuh, tabel lengkap, serta daftar dan detail berdampingan |
+| Desktop (1024 px ke atas) | Menu samping penuh, tabel lengkap, serta rincian di panel samping |
 
 Denah Lab dibuka dari Beranda dan tab PC Lab di menu Aset. Stok Tinta berada di dalam menu Tinta. Laporan, Pengguna, dan Pengaturan berada di Lainnya.
 
@@ -324,19 +324,14 @@ Denah Lab dibuka dari Beranda dan tab PC Lab di menu Aset. Stok Tinta berada di 
 ### 7.4 Grafik
 - Batang untuk kerusakan per bulan dan aset per lokasi.
 - Batang berkelompok warna CMYK untuk pemakaian tinta, dengan label huruf dan garis tepi pada warna kuning.
-- Angka pasti muncul saat grafik diketuk. Kondisi tanpa data menampilkan keterangan dan tombol aksi.
+- Angka pasti tertulis di samping atau di atas batang. Kondisi tanpa data menampilkan keterangan dan tombol aksi.
 
 ## 8. Rencana Deployment & Tahapan Pengujian
 
 ### 8.1 Deployment
-1. Buat proyek Apps Script dengan akun Google milik lembaga, bukan akun pribadi petugas.
-2. Jalankan fungsi `setup()` untuk membuat spreadsheet, folder Drive, dan Admin pertama.
-3. Pasang pemicu harian untuk peringatan stok.
-4. Deploy sebagai Web App: **Execute as: Me**, **Who has access: Anyone**.
-5. Bagikan tautan dan tambahkan ke layar utama HP petugas.
-6. Untuk pembaruan, perbarui deployment yang sama agar tautan tidak berubah.
+Langkah lengkapnya ada di `PANDUAN-INSTALASI.md`. Server dipasang di Apps Script memakai akun Google lembaga, tampilan di GitHub Pages.
 
-Spreadsheet hanya dibagikan kepada Admin. Salinan cadangan spreadsheet dibuat otomatis setiap minggu.
+Spreadsheet hanya dibuka oleh Admin. Salinan cadangan dibuat otomatis setiap minggu, dan 8 salinan terakhir disimpan.
 
 ### 8.2 Tahap Pembangunan
 
@@ -363,12 +358,3 @@ Spreadsheet hanya dibagikan kepada Admin. Salinan cadangan spreadsheet dibuat ot
 - [ ] Semua halaman dapat dipakai pada lebar 360 px tanpa geser horizontal, termasuk denah.
 - [ ] Isi Excel dan PDF sama dengan laporan yang difilter.
 - [ ] Email terkirim hanya jika ada tinta yang mencapai batas minimum.
-
----
-🎨 **Tahapan Khusus: Penentuan Visual UI/UX**
-1. Unggah Referensi: Silakan unggah referensi tangkapan layar, warna, dan gaya antarmuka yang diinginkan.
-2. Jika Belum Ada Referensi Visual:
-   - Salin seluruh teks dokumen PRD Final di atas.
-   - Buka Google Stitch, lalu tempelkan teks PRD ke dalamnya.
-   - Unduh hasil pratinjau desain visual yang dihasilkan oleh Google Stitch.
-   - Unggah gambar hasil desain tersebut ke percakapan ini untuk diimplementasikan ke dalam kode HTML/CSS.
