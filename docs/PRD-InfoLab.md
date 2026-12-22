@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 1.0 |
+| Versi | 1.1 |
 | Tanggal | 22 Desember 2026 |
 | Pemilik produk | Kepala Labkom |
 | Platform | Google Apps Script (Web App), Google Sheets, Google Drive |
@@ -62,10 +62,10 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 
 | Kolom | Keterangan |
 |---|---|
-| nama | Contoh: Lab 1, Kantor TU |
+| nama | Contoh: Labkom, Kantor TU |
 | jenis | Lab / Kantor |
 | penanggung_jawab | Teks |
-| kolom_denah | Jumlah kursi per baris, khusus Lab |
+| susunan_kursi | Khusus Lab, contoh `A:5,B:6,C:5,D:5,E:6,F:6` |
 | aktif | Ya / Tidak |
 
 **PC**
@@ -74,7 +74,7 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 |---|---|
 | kode_aset | Unik, otomatis, contoh `PC-0001` |
 | lokasi_id | Relasi ke Lokasi |
-| nomor_duduk | Wajib jika lokasi Lab, kosong jika Kantor |
+| nomor_duduk | Contoh `A1`. Wajib jika lokasi Lab dan harus ada di susunan kursi, kosong jika Kantor |
 | pengguna_pc | Opsional, untuk PC kantor |
 | merek_tipe, prosesor, os, monitor | Teks |
 | ram_gb | Angka |
@@ -167,7 +167,7 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 
 - **Google Drive:** folder `InfoLab/Foto` untuk foto aset dan kerusakan. Folder tetap privat, dan foto dikirim melalui server setelah login diperiksa.
 - **Gmail:** pemicu harian mengirim **satu email rangkuman** ke Admin berisi tinta yang mencapai batas minimum. Tidak ada email jika stok aman.
-- **Excel dan PDF:** dibuat dari laporan yang sedang difilter.
+- **Excel dan PDF:** laporan dibuat sesuai filter. Data aset dapat diimpor dan diekspor dalam format `.xlsx`.
 - **Script Properties:** menyimpan ID spreadsheet, ID folder, dan nilai rahasia. Tidak ada rahasia di kode atau Sheets.
 
 ## 5. Persyaratan Fungsional
@@ -185,17 +185,35 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 - Setiap kartu dan grafik dapat diketuk untuk membuka daftar terkait.
 
 ### 5.3 Denah Lab
-- Pilih lab, lalu tampil kotak PC berurutan menurut nomor duduk.
+- Denah mengikuti posisi ruangan: utara di atas, selatan di bawah, timur di kanan.
+- Nomor 1 di setiap baris berada paling selatan, lalu naik ke utara.
+
+| Posisi (barat ke timur) | F | E | D | C | B | A |
+|---|---|---|---|---|---|---|
+| Nomor duduk | F1–F6 | E1–E6 | D1–D5 | C1–C5 | B1–B6 | A1–A5 |
+
+- Total 33 kursi. Kursi tanpa PC tampil bergaris putus-putus, dan Admin dapat mengetuknya untuk mengisi PC baru.
 - Setiap kotak menampilkan nomor, ikon, dan warna status, sehingga tetap terbaca tanpa mengandalkan warna.
 - Ketuk kotak untuk membuka spesifikasi, riwayat kerusakan, dan tombol **Lapor Kerusakan**.
 - PC Keluar tidak tampil di denah, tetapi tetap ada di daftar aset.
 
 ### 5.4 Aset
-- Tiga tab: PC, Printer, dan Perangkat Lain.
+- Empat tab terpisah: **PC Lab**, **PC Kantor**, Printer, dan Perangkat Lain.
+- Tab PC Lab memiliki dua tampilan: **Denah duduk** dan **Daftar** dengan filter baris A–F.
+- Tab PC Kantor memakai filter lokasi dan menampilkan nama pengguna PC.
 - Pencarian menurut kode, merek, lokasi, atau nomor duduk. Filter menurut lokasi, status, tahun, dan jenis penyimpanan.
 - Form menyesuaikan lokasi: nomor duduk untuk Lab, nama pengguna untuk Kantor.
-- Tombol **Duplikat PC** menyalin spesifikasi dan melanjutkan nomor duduk, agar pendataan satu lab cepat.
+- Tombol **Duplikat PC** menyalin spesifikasi ke kursi kosong berikutnya, agar pendataan satu lab cepat.
 - **Tandai Keluar** meminta tanggal, alasan (dihibahkan, dijual, hilang, rusak total, lainnya), dan konfirmasi.
+
+#### Impor dan Ekspor Excel
+- Tersedia di setiap tab aset. Impor hanya untuk Admin. Ekspor untuk Admin dan Pimpinan.
+- **Templat** mengikuti tab yang dibuka. Templat PC Lab sudah berisi nomor duduk A1 sampai F6, dan kolom berpilihan memakai daftar tarik.
+- Setelah berkas dipilih, aplikasi menampilkan jumlah data **Baru**, **Diperbarui**, dan **Bermasalah** beserta nomor baris dan sebabnya. Data baru disimpan setelah Admin menekan **Impor**.
+- Kode Aset kosong berarti data baru. Kode Aset terisi memperbarui data tersebut. Untuk PC Lab tanpa kode, nomor duduk yang sudah terisi akan memperbarui PC di kursi itu.
+- Mengganti fisik PC di satu kursi dilakukan dengan menandai PC lama Keluar terlebih dahulu, agar riwayatnya tidak tercampur.
+- Status Keluar tidak dapat diubah lewat impor karena membutuhkan tanggal dan alasan.
+- Server memeriksa ulang semua baris, lalu menyimpan sekaligus dalam satu proses terkunci. Satu berkas maksimal 1.000 baris.
 
 ### 5.5 Kerusakan
 1. Petugas memilih aset, menulis keluhan, dan dapat menambahkan foto. Status aset menjadi **Rusak**.
@@ -293,7 +311,7 @@ Latar putih bersih, kartu membulat, dan bayangan tipis. Warna antarmuka dibuat t
 | Tablet (768–1023 px) | Menu samping ringkas dan kartu dua kolom |
 | Desktop (1024 px ke atas) | Menu samping penuh, tabel lengkap, serta daftar dan detail berdampingan |
 
-Denah Lab dibuka dari Beranda dan menu Aset. Stok Tinta berada di dalam menu Tinta. Laporan, Pengguna, dan Pengaturan berada di Lainnya.
+Denah Lab dibuka dari Beranda dan tab PC Lab di menu Aset. Stok Tinta berada di dalam menu Tinta. Laporan, Pengguna, dan Pengaturan berada di Lainnya.
 
 ### 7.4 Grafik
 - Batang untuk kerusakan per bulan dan aset per lokasi.
@@ -324,6 +342,9 @@ Spreadsheet hanya dibagikan kepada Admin. Salinan cadangan spreadsheet dibuat ot
 
 ### 8.3 Kriteria Penerimaan
 - [ ] PC lab tidak dapat disimpan tanpa nomor duduk atau dengan nomor yang sedang dipakai.
+- [ ] Denah menampilkan 33 kursi, dengan A1 di pojok kanan bawah dan F6 di pojok kiri atas.
+- [ ] Berkas hasil ekspor dapat diimpor kembali tanpa mengubah data atau membuat data ganda.
+- [ ] Baris impor yang bermasalah tidak tersimpan dan alasannya ditampilkan.
 - [ ] PC yang ditandai Keluar hilang dari denah, tetapi riwayatnya tetap dapat dibuka.
 - [ ] Mengisi 1 botol Cyan dari stok 5 menghasilkan stok 4 dan satu mutasi keluar.
 - [ ] Membatalkan pengisian tersebut mengembalikan stok menjadi 5.
