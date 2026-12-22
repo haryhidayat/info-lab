@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 1.1 |
+| Versi | 1.2 |
 | Tanggal | 22 Desember 2026 |
 | Pemilik produk | Kepala Labkom |
 | Platform | Google Apps Script (Web App), Google Sheets, Google Drive |
@@ -65,7 +65,7 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 | nama | Contoh: Labkom, Kantor TU |
 | jenis | Lab / Kantor |
 | penanggung_jawab | Teks |
-| susunan_kursi | Khusus Lab, contoh `A:5,B:6,C:5,D:5,E:6,F:6` |
+| susunan_kursi | Khusus Lab, contoh `A:5,B:6,C:5,D:5,E:6,F:6,Guru:1` |
 | aktif | Ya / Tidak |
 
 **PC**
@@ -74,7 +74,7 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 |---|---|
 | kode_aset | Unik, otomatis, contoh `PC-0001` |
 | lokasi_id | Relasi ke Lokasi |
-| nomor_duduk | Contoh `A1`. Wajib jika lokasi Lab dan harus ada di susunan kursi, kosong jika Kantor |
+| nomor_duduk | Contoh `A1`, atau `Guru` untuk PC Guru. Wajib jika lokasi Lab dan harus ada di susunan kursi, kosong jika Kantor |
 | pengguna_pc | Opsional, untuk PC kantor |
 | merek_tipe, prosesor, os, monitor | Teks |
 | ram_gb | Angka |
@@ -192,14 +192,15 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 |---|---|---|---|---|---|---|
 | Nomor duduk | F1–F6 | E1–E6 | D1–D5 | C1–C5 | B1–B6 | A1–A5 |
 
-- Total 33 kursi. Kursi tanpa PC tampil bergaris putus-putus, dan Admin dapat mengetuknya untuk mengisi PC baru.
+- **PC Guru** berada di sisi selatan, di depan D1 dan E1.
+- Total 34 posisi: 33 kursi siswa dan 1 PC Guru. Kursi tanpa PC tampil bergaris putus-putus, dan Admin dapat mengetuknya untuk mengisi PC baru.
 - Setiap kotak menampilkan nomor, ikon, dan warna status, sehingga tetap terbaca tanpa mengandalkan warna.
 - Ketuk kotak untuk membuka spesifikasi, riwayat kerusakan, dan tombol **Lapor Kerusakan**.
 - PC Keluar tidak tampil di denah, tetapi tetap ada di daftar aset.
 
 ### 5.4 Aset
 - Empat tab terpisah: **PC Lab**, **PC Kantor**, Printer, dan Perangkat Lain.
-- Tab PC Lab memiliki dua tampilan: **Denah duduk** dan **Daftar** dengan filter baris A–F.
+- Tab PC Lab memiliki dua tampilan: **Denah duduk** dan **Daftar** dengan filter baris A–F dan PC Guru.
 - Tab PC Kantor memakai filter lokasi dan menampilkan nama pengguna PC.
 - Pencarian menurut kode, merek, lokasi, atau nomor duduk. Filter menurut lokasi, status, tahun, dan jenis penyimpanan.
 - Form menyesuaikan lokasi: nomor duduk untuk Lab, nama pengguna untuk Kantor.
@@ -208,7 +209,7 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 
 #### Impor dan Ekspor Excel
 - Tersedia di setiap tab aset. Impor hanya untuk Admin. Ekspor untuk Admin dan Pimpinan.
-- **Templat** mengikuti tab yang dibuka. Templat PC Lab sudah berisi nomor duduk A1 sampai F6, dan kolom berpilihan memakai daftar tarik.
+- **Templat** mengikuti tab yang dibuka. Templat PC Lab sudah berisi nomor duduk A1 sampai F6 serta Guru, dan kolom berpilihan memakai daftar tarik.
 - Setelah berkas dipilih, aplikasi menampilkan jumlah data **Baru**, **Diperbarui**, dan **Bermasalah** beserta nomor baris dan sebabnya. Data baru disimpan setelah Admin menekan **Impor**.
 - Kode Aset kosong berarti data baru. Kode Aset terisi memperbarui data tersebut. Untuk PC Lab tanpa kode, nomor duduk yang sudah terisi akan memperbarui PC di kursi itu.
 - Mengganti fisik PC di satu kursi dilakukan dengan menandai PC lama Keluar terlebih dahulu, agar riwayatnya tidak tercampur.
@@ -293,7 +294,7 @@ Latar putih bersih, kartu membulat, dan bayangan tipis. Warna antarmuka dibuat t
 | Tinta Yellow | `#FFE600` |
 | Tinta Black | `#1F1F1F` |
 
-- **Font:** Plus Jakarta Sans, dengan font bawaan perangkat sebagai cadangan. Teks isi minimal 16 px di HP.
+- **Font:** Plus Jakarta Sans, dengan font bawaan perangkat sebagai cadangan. Teks isi 15 px di HP dan 16 px di desktop.
 - **Sudut kartu:** 16 px. **Area sentuh:** minimal 44 × 44 px.
 
 ### 7.2 Tabung CMYK
@@ -307,11 +308,18 @@ Latar putih bersih, kartu membulat, dan bayangan tipis. Warna antarmuka dibuat t
 
 | Layar | Tata letak |
 |---|---|
-| HP (di bawah 768 px) | Menu bawah: Beranda, Aset, Tinta, Kerusakan, Lainnya. Tabel menjadi kartu. Denah dapat digeser. Empat tabung tetap satu baris |
+| HP (di bawah 768 px) | Menu bawah: Beranda, Aset, Tinta, Kerusakan, Lainnya. Tabel menjadi daftar ringkas. Denah muat selebar layar. Empat tabung tetap satu baris |
 | Tablet (768–1023 px) | Menu samping ringkas dan kartu dua kolom |
 | Desktop (1024 px ke atas) | Menu samping penuh, tabel lengkap, serta daftar dan detail berdampingan |
 
 Denah Lab dibuka dari Beranda dan tab PC Lab di menu Aset. Stok Tinta berada di dalam menu Tinta. Laporan, Pengguna, dan Pengaturan berada di Lainnya.
+
+**Prinsip tampilan HP:** ringkas, bersih, dan satu tujuan per layar.
+- Latar putih dengan garis tipis tanpa bayangan. Judul 21 px, isi 15 px, kolom isian 16 px.
+- Beranda dibuka dengan tiga tombol cepat: Lapor rusak, Isi tinta, dan Denah lab.
+- Denah memuat semua kursi selebar layar tanpa digeser.
+- Daftar aset maksimal tiga baris teks per item. Harga dan tahun tampil di rincian.
+- Stok tinta tampil sebagai empat botol sebaris per merek. Ketuk botol untuk membeli atau menyesuaikan stok.
 
 ### 7.4 Grafik
 - Batang untuk kerusakan per bulan dan aset per lokasi.
@@ -342,7 +350,7 @@ Spreadsheet hanya dibagikan kepada Admin. Salinan cadangan spreadsheet dibuat ot
 
 ### 8.3 Kriteria Penerimaan
 - [ ] PC lab tidak dapat disimpan tanpa nomor duduk atau dengan nomor yang sedang dipakai.
-- [ ] Denah menampilkan 33 kursi, dengan A1 di pojok kanan bawah dan F6 di pojok kiri atas.
+- [ ] Denah menampilkan 33 kursi dan 1 PC Guru, dengan A1 di kanan bawah, F6 di kiri atas, dan PC Guru di selatan dekat D1 dan E1.
 - [ ] Berkas hasil ekspor dapat diimpor kembali tanpa mengubah data atau membuat data ganda.
 - [ ] Baris impor yang bermasalah tidak tersimpan dan alasannya ditampilkan.
 - [ ] PC yang ditandai Keluar hilang dari denah, tetapi riwayatnya tetap dapat dibuka.
@@ -352,7 +360,7 @@ Spreadsheet hanya dibagikan kepada Admin. Salinan cadangan spreadsheet dibuat ot
 - [ ] Penyesuaian stok tanpa alasan ditolak.
 - [ ] Respons server untuk Teknisi tidak memuat harga beli aset maupun tinta.
 - [ ] Pimpinan tidak dapat mengubah data, termasuk melalui pemanggilan server langsung.
-- [ ] Semua halaman dapat dipakai pada lebar 360 px tanpa geser horizontal, kecuali area denah.
+- [ ] Semua halaman dapat dipakai pada lebar 360 px tanpa geser horizontal, termasuk denah.
 - [ ] Isi Excel dan PDF sama dengan laporan yang difilter.
 - [ ] Email terkirim hanya jika ada tinta yang mencapai batas minimum.
 
