@@ -119,6 +119,7 @@ Jangan memakai "Upload files" di web GitHub, karena susunan folder `css` dan `js
 | Sandi pengguna, dalam bentuk hash | Otomatis | Script Properties |
 | Sandi admin pertama | Otomatis, tampil sekali di log | Wajib diganti saat pertama masuk |
 | URL `/exec` | Anda | `js/config.js`. Bukan rahasia |
+| Kunci Gemini, opsional | Anda, lewat aplikasi, **Pengaturan** | Script Properties. Tidak pernah ditampilkan lagi |
 | Email peringatan stok | Otomatis, dapat diubah | Aplikasi, **Pengaturan** |
 
 - **Lupa sandi admin:** di Apps Script, pilih fungsi `resetSandiAdmin`, klik **Run**, lihat log.
@@ -127,9 +128,20 @@ Jangan memakai "Upload files" di web GitHub, karena susunan folder `css` dan `js
 - **Keluarkan semua orang:** jalankan `rotasiSecretSesi` di Apps Script.
 - **Jangan menambah editor proyek Apps Script** dan jangan membagikan spreadsheet. Editor proyek dapat membaca Script Properties.
 
+## Kas dan Analisa AI
+
+**Kas** hanya terbuka untuk satu akun, yaitu admin pertama. Admin lain, Teknisi, dan Pimpinan tidak melihatnya. Catatannya berada di sheet `Kas`, jadi siapa pun yang diberi akses ke spreadsheet tetap bisa membacanya. Untuk memindahkan kepemilikan, ubah Script Property `KAS_PEMILIK` menjadi ID pengguna, misalnya `US-0002`. ID terlihat di sheet `Pengguna`, dan perannya harus Admin.
+
+**Nilai PC** berjalan tanpa AI. **Analisa AI** bersifat opsional:
+1. Buka <https://aistudio.google.com/apikey>, klik **Create API key**, salin kuncinya.
+2. Di aplikasi, buka **Pengaturan**, **Kunci Gemini**, tempel, simpan.
+3. Buka **Kondisi PC**, klik **Analisa sekarang**.
+
+Data yang dikirim ke Google hanya spesifikasi, tahun beli, jumlah PC, dan jumlah kerusakan. Jika Google mengganti nama model AI-nya, isi Script Property `GEMINI_MODEL` dengan nama model yang baru.
+
 ## Memperbarui aplikasi
 
-- **Server berubah:** tempel `Kode.gs` yang baru, lalu **Deploy**, **Manage deployments**, ikon pensil, **Version: New version**, **Deploy**. Cara ini menjaga URL tetap sama. Jangan pilih New deployment.
+- **Server berubah:** tempel `Kode.gs` yang baru, simpan, dan jalankan `setupAppEnvironment` sekali. Izinkan akses baru bila diminta. Data dan sandi tidak berubah. Setelah itu, **Deploy**, **Manage deployments**, ikon pensil, **Version: New version**, **Deploy**. Cara ini menjaga URL tetap sama. Jangan pilih New deployment.
 - **Situs berubah:** setelah berkas di GitHub berubah, tunggu 1 sampai 2 menit, lalu tekan **Ctrl+Shift+R**.
 
 ## Bila ada masalah

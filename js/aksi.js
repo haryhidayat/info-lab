@@ -27,9 +27,13 @@ const X = {
     const a = A(k), r = lama(S.db.Riwayat_Kerusakan.filter(r => r.aset_id === k)), pr = a.tabel === 'Printer';
     panel(esc(a.merek_tipe), `${a.id}. ${esc(tempat(a))}`, `<div>${st(a.status)}</div>${a.foto_id ? '<div id="fotolihat"><div class="foto rangka"></div></div>' : ''}${pr ? tanks(a) : ''}
     ${dl([['Jenis', esc(a.jenis)], ['Prosesor', esc(a.prosesor)], ['RAM', a.ram_gb && num(a.ram_gb) + ' GB'], ['Penyimpanan', a.jenis_penyimpanan && `${esc(a.jenis_penyimpanan)} ${num(a.kapasitas_gb)} GB`], ['Sistem operasi', esc(a.os)], ['Monitor', esc(a.monitor)], ['Spesifikasi', esc(a.spesifikasi)], ['Tinta', esc(a.tinta)], ['Tahun beli', a.tahun_beli], ['Harga awal', hrg() ? rp(a.harga_awal) : ''], ['Tanggal keluar', a.tanggal_keluar && tgl(a.tanggal_keluar)], ['Alasan keluar', esc(a.alasan_keluar)], ['Catatan', esc(a.catatan)]])}
-    <div><h3>Riwayat kerusakan</h3>${r.map(r => `<button class="li" data-a="rusak" data-k="${r.id}"><span class="g"><b>${esc(r.keluhan)}</b><small>${tgl(r.tanggal_lapor)}${r.tindakan ? '. ' + esc(r.tindakan) : ''}${r.biaya ? '. ' + rp(r.biaya) : ''}</small></span>${st(r.hasil)}</button>`).join('') || '<p class="s">Belum pernah rusak.</p>'}</div>
+    ${a.tabel === 'PC' && aktif(a) ? X.nilai(a) : ''}<div><h3>Riwayat kerusakan</h3>${r.map(r => `<button class="li" data-a="rusak" data-k="${r.id}"><span class="g"><b>${esc(r.keluhan)}</b><small>${tgl(r.tanggal_lapor)}${r.tindakan ? '. ' + esc(r.tindakan) : ''}${r.biaya ? '. ' + rp(r.biaya) : ''}</small></span>${st(r.hasil)}</button>`).join('') || '<p class="s">Belum pernah rusak.</p>'}</div>
     <div class="row wrap">${!aktif(a) ? (adm() ? btn('kembali', 'Kembalikan jadi aktif', { c: 'g', k }) : '') : `${tek() && pr ? btn('isiPrinter', 'Isi tinta', { c: 'p g', k }) : ''}${tek() ? btn('lapor', 'Lapor kerusakan', { c: (pr ? '' : 'p') + ' g', k }) : ''}${adm() ? btn('ubah', 'Ubah', { c: 'g', k, off: S.sementara }) + (a.tabel === 'PC' ? btn('duplikat', 'Duplikat', { c: 'g', k, off: S.sementara }) : '') + btn('keluarkan', 'Tandai keluar', { c: 'd g', k }) : ''}`}</div>`);
     if (a.foto_id) tampilFoto(a.id, a.foto_id);
+  },
+  nilai(a) {
+    const n = nilaiPC(a);
+    return `<div><div class="row sp" style="margin-bottom:6px"><h3>Nilai PC</h3>${lencana(n.skor)}</div>${n.bagian.map(b => `<div class="hb" style="--lw:110px"><span>${b[0]}</span><span class="rel"><i style="width:${b[1]}%;background:var(--pri)"></i></span><b class="n">${b[1]}</b></div>`).join('')}${n.saran.length ? `<p><b>${n.saran.join(', ')}</b>${n.sesudah > n.skor ? `<br><small>Nilainya naik dari ${n.skor} menjadi ${n.sesudah}</small>` : ''}</p>` : ''}${n.win11 ? '<p class="s">Prosesor di bawah syarat resmi Windows 11.</p>' : ''}${n.catatan ? `<p class="s">${n.catatan}</p>` : ''}</div>`;
   },
   isiPrinter(k) { S.ui.printer = k; S.ui.sel = {}; X.bukaIsi(); },
   tambah() { X.formAset(S.ui.kat); },
@@ -50,8 +54,8 @@ const X = {
       isi: `${F('lokasi_id', 'Lokasi', { op: lokasi, v: lokAwal })}${t === 'PC' ? `<div id="bd">${F('nomor_duduk', 'Nomor duduk', { op: bebas, v: duduk })}</div><div id="bu">${F('pengguna_pc', 'Pengguna PC', { v: dup ? '' : e.pengguna_pc, opt: 1 })}</div>` : ''}${t === 'Perangkat_Lain' ? F('jenis', 'Jenis perangkat', { v: e.jenis, at: 'list="jenislist"' }) + `<datalist id="jenislist">${unik(['Proyektor', 'Switch', 'Router', 'UPS', 'Scanner', ...S.db.Perangkat_Lain.map(x => x.jenis)]).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>` : ''}
       ${F('merek_tipe', 'Merek dan tipe', { v: e.merek_tipe })}${t === 'PC' ? `${F('prosesor', 'Prosesor', { v: e.prosesor, opt: 1 })}<div class="row" style="align-items:flex-end">${F('ram_gb', 'RAM (GB)', { t: 'number', min: 1, v: e.ram_gb || 8, step: 'any' })}${F('kapasitas_gb', 'Kapasitas (GB)', { t: 'number', min: 1, v: e.kapasitas_gb || 256, step: 'any' })}</div>${F('jenis_penyimpanan', 'Jenis penyimpanan', { op: DISK, v: e.jenis_penyimpanan })}<div class="row" style="align-items:flex-end">${F('os', 'Sistem operasi', { v: e.os, opt: 1 })}${F('monitor', 'Monitor', { v: e.monitor, opt: 1 })}</div>` : ''}
       ${t === 'Printer' ? F('tinta', 'Tinta yang dipakai', { op: unik([...merekTinta(), ...(e.tinta ? [e.tinta] : [])]), v: e.tinta, ket: a ? 'Mengganti jenis tinta mengosongkan catatan level.' : '' }) : ''}${t === 'Perangkat_Lain' ? F('spesifikasi', 'Spesifikasi', { v: e.spesifikasi, opt: 1 }) : ''}
-      <div class="row" style="align-items:flex-end">${F('tahun_beli', 'Tahun beli', { t: 'number', min: 1990, max: thn, v: e.tahun_beli || thn })}${F('harga_awal', 'Harga awal (Rp)', { t: 'number', v: e.harga_awal })}</div>${F('catatan', 'Catatan', { v: dup ? '' : e.catatan, opt: 1 })}${FFoto(!baru && e.foto_id)}`,
-      async kirim(f, kid) { await kirim('aset.simpan', { ...f, tabel: t, id: baru ? '' : a.id, foto: fotoBaru }, kid); await beres('Aset tersimpan.'); }
+      <div class="row" style="align-items:flex-end">${F('tahun_beli', 'Tahun beli', { t: 'number', min: 1990, max: thn, v: e.tahun_beli || thn })}${F('harga_awal', 'Harga awal (Rp)', { t: 'number', v: e.harga_awal })}</div>${F('catatan', 'Catatan', { v: dup ? '' : e.catatan, opt: 1 })}${baru ? FKas() : ''}${FFoto(!baru && e.foto_id)}`,
+      async kirim(f, kid) { await kirim('aset.simpan', { ...f, kas_jumlah: kasDipakai(f, f.harga_awal), tabel: t, id: baru ? '' : a.id, foto: fotoBaru }, kid); await beres('Aset tersimpan.'); }
     });
     X.aturLokasi(true);
   },
@@ -73,7 +77,8 @@ const X = {
   /* ---------- Excel dan laporan ---------- */
   ekspor() { berkas(() => eksporAset(S.ui.kat), 'Berkas Excel diunduh.'); },
   templat() { berkas(() => templatAset(S.ui.kat), 'Templat diunduh.'); },
-  lapExcel() { const l = susunLaporan(); berkas(() => tulisExcel(l.judul, [l.kolom.map(k => k.t), ...l.baris.map(r => r.map(v => v ?? ''))], { uang: l.kolom.flatMap((k, i) => (k.uang ? [i] : [])) }), 'Berkas Excel diunduh.'); },
+  lapExcel() { X.unduhExcel(susunLaporan()); },
+  unduhExcel(l) { berkas(() => tulisExcel(l.judul, [l.kolom.map(k => k.t), ...l.baris.map(r => r.map(v => v ?? ''))], { uang: l.kolom.flatMap((k, i) => (k.uang ? [i] : [])) }), 'Berkas Excel diunduh.'); },
   lapPdf() { const l = susunLaporan(); berkas(() => tulisPdf(l), 'Berkas PDF diunduh.'); },
   impor() {
     const k = S.ui.kat; hasilImpor = null;
@@ -107,10 +112,10 @@ const X = {
   rusak(k) {
     const r = S.db.Riwayat_Kerusakan.find(r => r.id === k), a = A(r.aset_id), foto = r.foto_id ? '<div id="fotolihat"><div class="foto rangka"></div></div>' : '';
     const info = `<div>${st(r.hasil)}</div>${foto}${dl([['Dilaporkan', `${tgl(r.tanggal_lapor)}${r.pelapor ? ' oleh ' + esc(r.pelapor) : ''}`], ['Teknisi', esc(r.teknisi)], ['Tindakan', esc(r.tindakan) || (buka(r) ? 'Belum ada' : '')], ['Biaya', buka(r) ? '' : rp(r.biaya || 0)], ['Selesai', r.tanggal_selesai && tgl(r.tanggal_selesai)]])}`;
-    if (tek() && r.hasil === 'Diperbaiki') formulir({ judul: esc(r.keluhan), sub: `${esc(a.merek_tipe)}. ${esc(tempat(a))}`, tombol: 'Simpan hasil', isi: info + F('tindakan', 'Tindakan yang dilakukan', { ta: 1, v: r.tindakan }) + F('biaya', 'Biaya (Rp)', { t: 'number', v: 0 }) + F('hasil', 'Hasil', { op: ['Selesai', 'Tidak bisa diperbaiki'] }),
-      async kirim(f, kid) { await kirim('rusak.selesai', { ...f, id: k }, kid); await beres('Hasil perbaikan tersimpan.'); } });
+    if (tek() && r.hasil === 'Diperbaiki') formulir({ judul: esc(r.keluhan), sub: `${esc(a.merek_tipe)}. ${esc(tempat(a))}`, tombol: 'Simpan hasil', isi: info + F('tindakan', 'Tindakan yang dilakukan', { ta: 1, v: r.tindakan }) + F('biaya', 'Biaya (Rp)', { t: 'number', v: 0 }) + F('hasil', 'Hasil', { op: ['Selesai', 'Tidak bisa diperbaiki'] }) + FKas(),
+      async kirim(f, kid) { await kirim('rusak.selesai', { ...f, kas_jumlah: kasDipakai(f, f.biaya), id: k }, kid); await beres('Hasil perbaikan tersimpan.'); } });
     else if (tek() && r.hasil === 'Menunggu') formulir({ judul: esc(r.keluhan), sub: `${esc(a.merek_tipe)}. ${esc(tempat(a))}`, tombol: 'Mulai perbaikan', isi: info, async kirim(_, kid) { await kirim('rusak.mulai', { id: k }, kid); render(); X.rusak(k); toast('Status menjadi Diperbaiki.'); } });
-    else panel(esc(r.keluhan), `${esc(a.merek_tipe)}. ${esc(tempat(a))}`, info);
+    else panel(esc(r.keluhan), `${esc(a.merek_tipe)}. ${esc(tempat(a))}`, info + (punyaKas() && dariKas(k) ? dl([['Dibayar dari kas', rp(dariKas(k))]]) : '') + (punyaKas() && !buka(r) && r.biaya > dariKas(k) ? btn('kasServis', 'Bayar dari kas', { c: 'w', k }) : ''));
     if (r.foto_id) tampilFoto(r.id, r.foto_id);
   },
 
@@ -151,10 +156,44 @@ const X = {
   batas(k) { formulir({ judul: 'Batas minimum', sub: esc(namaTinta(k)), tombol: 'Simpan', isi: F('stok_minimum', 'Ingatkan saat stok tinggal', { t: 'number', v: tin(k).stok_minimum }), async kirim(f, kid) { await kirim('stok.batas', { ...f, id: k }, kid); await beres('Batas minimum tersimpan.'); } }); },
   beli(k) {
     const semua = S.db.Mutasi_Tinta.filter(m => m.jenis === 'Masuk'), m = semua.filter(m => m.tinta_id === k).pop() || semua.filter(m => tin(m.tinta_id)?.merek_tipe === tin(k).merek_tipe).pop();
-    formulir({ judul: 'Catat pembelian', sub: `${esc(namaTinta(k))}. Stok sekarang ${num(tin(k).stok)}.`, tombol: 'Simpan pembelian', isi: `<div class="row" style="align-items:flex-end">${F('jumlah', 'Jumlah', { t: 'number', min: 1, v: 1 })}${F('harga_satuan', 'Harga satuan (Rp)', { t: 'number', v: m?.harga_satuan })}</div>${F('toko', 'Beli di mana', { v: m?.toko, at: 'list="tokolist"' })}<datalist id="tokolist">${unik(semua.map(x => x.toko).filter(Boolean)).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>${F('tanggal', 'Tanggal', { t: 'date', v: hariIni(), at: `max="${hariIni()}"` })}`,
-      async kirim(f, kid) { await kirim('stok.beli', { ...f, id: k }, kid); await beres(`Stok ${namaTinta(k)} menjadi ${num(tin(k).stok)}.`); } });
+    formulir({ judul: 'Catat pembelian', sub: `${esc(namaTinta(k))}. Stok sekarang ${num(tin(k).stok)}.`, tombol: 'Simpan pembelian', isi: `<div class="row" style="align-items:flex-end">${F('jumlah', 'Jumlah', { t: 'number', min: 1, v: 1 })}${F('harga_satuan', 'Harga satuan (Rp)', { t: 'number', v: m?.harga_satuan })}</div>${F('toko', 'Beli di mana', { v: m?.toko, at: 'list="tokolist"' })}<datalist id="tokolist">${unik(semua.map(x => x.toko).filter(Boolean)).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>${F('tanggal', 'Tanggal', { t: 'date', v: hariIni(), at: `max="${hariIni()}"` })}${FKas()}`,
+      async kirim(f, kid) { await kirim('stok.beli', { ...f, kas_jumlah: kasDipakai(f, f.jumlah * f.harga_satuan), id: k }, kid); await beres(`Stok ${namaTinta(k)} menjadi ${num(tin(k).stok)}.`); } });
   },
   sesuai(k) { formulir({ judul: 'Sesuaikan stok', sub: `${esc(namaTinta(k))}. Stok di aplikasi: ${num(tin(k).stok)}`, tombol: 'Simpan penyesuaian', isi: F('jumlah', 'Jumlah hasil hitung fisik', { t: 'number', step: 'any', v: tin(k).stok }) + F('alasan', 'Alasan selisih'), async kirim(f, kid) { await kirim('stok.sesuai', { ...f, id: k }, kid); await beres(`Stok disesuaikan menjadi ${num(tin(k).stok)}.`); } }); },
+
+  /* ---------- kas ---------- */
+  kasBaru(j) {
+    const awal = j === 'Saldo awal', kat = unik([...S.db.Kas.filter(k => k.jenis === j).map(k => k.kategori).reverse(), ...(j === 'Masuk' ? ['Dana BOS', 'Iuran', 'Bantuan'] : ['Tinta', 'Servis', 'Beli aset', 'Perlengkapan', 'Konsumsi'])]);
+    formulir({ judul: awal ? 'Saldo awal' : j === 'Masuk' ? 'Uang masuk' : 'Uang keluar', sub: awal ? 'Uang kas yang ada sekarang.' : `Saldo sekarang ${rp(saldoKas())}`, tombol: 'Simpan', isi: `${F('jumlah', 'Jumlah (Rp)', { t: 'number', min: 1, rp: 1 })}${awal ? '' : F('kategori', 'Kategori', { at: 'list="katlist" maxlength="40"', ket: 'Pilih dari daftar atau ketik yang baru.' }) + `<datalist id="katlist">${kat.map(k => `<option>${esc(k)}</option>`).join('')}</datalist>`}${F('keterangan', 'Keterangan', { opt: 1, at: 'maxlength="200"' })}${F('tanggal', 'Tanggal', { t: 'date', v: hariIni(), at: `max="${hariIni()}"` })}${awal ? '' : FFoto().replace('Tambah foto', 'Tambah foto nota')}`,
+      async kirim(f, kid) { await kirim('kas.simpan', { ...f, jenis: j, foto: fotoBaru }, kid); S.ui.kasPer = f.tanggal.slice(0, 7); await beres(`Tersimpan. Saldo kas ${rp(saldoKas())}.`); } });
+  },
+  kasLihat(k) {
+    const x = S.db.Kas.find(r => r.id === k), rk = String(x.ref_id).startsWith('RK-');
+    panel(esc(x.keterangan || x.kategori), x.id, `<div class="n" style="font-size:28px;font-weight:800">${x.jenis === 'Keluar' ? '−' : '+'}${rp(x.jumlah)}</div>${x.dibatalkan === 'Ya' ? `<div>${st('Dibatalkan')}</div>` : ''}${x.foto_id ? '<div id="fotolihat"><div class="foto rangka"></div></div>' : ''}${dl([['Jenis', x.jenis], ['Kategori', esc(x.kategori)], ['Tanggal', tgl(x.tanggal)], ['Total belanja', x.total_belanja ? rp(x.total_belanja) : ''], ['Dari sumber lain', x.total_belanja > x.jumlah ? rp(x.total_belanja - x.jumlah) : ''], ['Alasan batal', esc(x.alasan_batal)]])}<div class="row wrap">${rk ? btn('rusak', 'Lihat perbaikan', { c: 'g', k: x.ref_id }) : ''}${x.dibatalkan === 'Ya' ? '' : btn('kasBatal', 'Batalkan catatan', { c: 'd g', k })}</div>`);
+    if (x.foto_id) tampilFoto(x.id, x.foto_id);
+  },
+  kasBatal(k) {
+    const x = S.db.Kas.find(r => r.id === k);
+    formulir({ judul: 'Batalkan catatan', sub: `${esc(x.keterangan || x.kategori)}, ${rp(x.jumlah)}`, tombol: 'Batalkan catatan', bahaya: true, isi: `<p>Saldo dihitung ulang dan catatannya tetap terlihat.${x.ref_id ? ' Stok, aset, dan perbaikan tidak berubah.' : ''}</p>${F('alasan', 'Alasan')}`, async kirim(f, kid) { await kirim('kas.batal', { ...f, id: k }, kid); await beres(`Dibatalkan. Saldo kas ${rp(saldoKas())}.`); } });
+  },
+  kasServis(k) {
+    const r = S.db.Riwayat_Kerusakan.find(r => r.id === k), sisa = r.biaya - dariKas(k);
+    formulir({ judul: 'Bayar dari kas', sub: `${esc(r.keluhan)}. Saldo kas ${rp(saldoKas())}`, tombol: 'Potong kas', isi: F('kas_jumlah', 'Jumlah dari kas (Rp)', { t: 'number', min: 1, max: sisa, v: sisa, rp: 1 }), async kirim(f, kid) { await kirim('kas.servis', { ...f, id: k }, kid); await beres(`Tersimpan. Saldo kas ${rp(saldoKas())}.`); } });
+  },
+  kasExcel() { X.unduhExcel(susunKas()); },
+  kasPdf() { const l = susunKas(); berkas(() => tulisPdf(l), 'Berkas PDF diunduh.'); },
+
+  /* ---------- kondisi PC ---------- */
+  grade(k) { const y = scrollY; S.ui.grade = S.ui.grade === k ? '' : k; render(); scrollTo(0, y); },
+  async analisa(_, b) {
+    b.disabled = true; b.classList.add('muat'); $('#erai').textContent = '';
+    try { S.ai.hasil = (await api('ai.analisa')).data; const y = scrollY; if (S.v === 'kondisi') render(); scrollTo(0, y); toast('Analisa selesai.'); } catch (e) { if ($('#erai')) $('#erai').textContent = e.message; if (b.isConnected) { b.disabled = false; b.classList.remove('muat'); } }
+  },
+  kunciAi() {
+    formulir({ judul: 'Kunci Gemini', sub: S.ai.siap ? 'Sudah terpasang. Isi untuk mengganti.' : 'Untuk mengaktifkan Analisa AI.', tombol: 'Simpan kunci', isi: `<ol class="langkah"><li>Buka <a class="lnk" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> dan masuk dengan akun Google.</li><li>Klik <b>Create API key</b>, lalu salin kuncinya.</li><li>Tempel di bawah ini.</li></ol>${FSandi('nilai', 'Kunci API', 'off')}<small>Kunci disimpan di server dan tidak bisa dilihat lagi. Saat dianalisa, spesifikasi PC dikirim ke Google tanpa nama orang, lokasi, dan harga.</small>${S.ai.siap ? btn('hapusAi', 'Hapus kunci', { c: 'w' }).replace('<button', '<button type="button"') : ''}`,
+      async kirim(f, kid) { await kirim('rahasia.simpan', { kunci: 'GEMINI_API_KEY', nilai: f.nilai }, kid); S.ai.siap = true; await beres('Kunci Gemini terpasang.'); } });
+  },
+  hapusAi() { formulir({ judul: 'Hapus kunci Gemini', sub: 'Nilai PC tetap berjalan.', isi: '<p>Analisa AI tidak bisa dijalankan sampai kunci baru dipasang.</p>', tombol: 'Hapus kunci', bahaya: true, async kirim(_, kid) { await kirim('rahasia.simpan', { kunci: 'GEMINI_API_KEY', nilai: '__HAPUS__' }, kid); S.ai.siap = false; await beres('Kunci Gemini dihapus.'); } }); },
 
   /* ---------- pengaturan ---------- */
   gantiSandi() { formulir({ judul: 'Ganti kata sandi', sub: 'Perangkat lain akan keluar otomatis.', tombol: 'Simpan kata sandi', isi: FSandi('lama', 'Kata sandi sekarang', 'current-password') + FSandi('baru', 'Kata sandi baru', 'new-password') + '<small>Minimal 8 karakter, memuat huruf dan angka.</small>', async kirim(f) { masukDengan((await api('auth.sandi', f)).data); await beres('Kata sandi diganti.'); } }); },

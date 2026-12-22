@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi | 1.3 (sesuai aplikasi yang dibangun) |
+| Versi | 1.4 (sesuai aplikasi yang dibangun) |
 | Tanggal | 22 Desember 2026 |
 | Pemilik produk | Kepala Labkom |
 | Platform | Tampilan di GitHub Pages. Server: Google Apps Script sebagai REST API JSON, dengan Google Sheets dan Google Drive |
@@ -27,7 +27,7 @@ Ciri utamanya ada dua: **denah lab** berdasarkan nomor duduk PC, dan **tabung ti
 | Tinta habis tanpa diketahui | Batas minimum dan peringatan email | Peringatan terkirim paling lambat keesokan hari |
 | Harga dan toko pembelian tinta terlupa | Catatan pembelian dan perbandingan harga antartoko | Setiap pembelian mencatat harga dan toko |
 
-**Di luar cakupan versi 1.0:** membaca level tinta langsung dari sensor printer, persetujuan pengadaan, penghitungan penyusutan aset, dan mode offline.
+**Di luar cakupan versi 1.0:** membaca level tinta langsung dari sensor printer, persetujuan pengadaan, penghitungan penyusutan aset, anggaran dan utang-piutang, serta mode offline.
 
 ## 3. Pengguna Target & Matriks Hak Akses (RBAC)
 
@@ -49,6 +49,9 @@ Ciri utamanya ada dua: **denah lab** berdasarkan nomor duduk PC, dan **tabung ti
 | Penyesuaian stok | Ya | Tidak | Lihat |
 | Laporan dan unduh Excel/PDF | Ya | Tidak | Ya |
 | Kelola lokasi, pengguna, dan pengaturan | Ya | Tidak | Tidak |
+| Kas | Hanya satu akun pemilik | Tidak | Tidak |
+| Nilai dan kondisi PC | Ya | Ya | Ya |
+| Analisa AI | Jalankan | Tidak | Lihat |
 
 Hak akses **wajib diperiksa di server** pada setiap permintaan. Kolom harga tidak dikirim sama sekali ke Teknisi, bukan sekadar disembunyikan di layar.
 
@@ -149,6 +152,8 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 | tinta_id, warna, jumlah | Satu baris per warna |
 | level_sebelum, level_sesudah | 0–100 persen |
 | dibatalkan | Ya / Tidak |
+
+**Kas:** `tanggal`, `jenis` (Saldo awal / Masuk / Keluar), `kategori`, `jumlah`, `keterangan`, `ref_id`, `total_belanja`, `foto_id`, `dibatalkan`, `alasan_batal`.
 
 **Pengguna:** `nama`, `username`, `peran`, `aktif`, `wajib_ganti`. Hash sandi dan salt disimpan di Script Properties, tidak di spreadsheet.
 
@@ -252,7 +257,20 @@ Semua tabel memiliki `id`, `dibuat_pada`, `dibuat_oleh`, dan `diubah_pada`. Rela
 
 Setiap laporan memiliki tabel, grafik ringkas, serta tombol **Unduh Excel** dan **Unduh PDF**.
 
-### 5.9 Validasi Umum
+### 5.9 Kas
+- Satu kas, hanya untuk satu akun pemilik. Admin lain tidak dapat melihatnya atau mengambil alih akun pemilik.
+- Saldo tidak boleh minus. Catatan salah dibatalkan dengan alasan, bukan dihapus.
+- **Jalan pintas:** pembelian tinta, penyelesaian servis, dan aset baru dapat dibayar dari kas, seluruhnya atau sebagian. Sisanya tercatat sebagai dari sumber lain. Jika kas gagal dipotong, belanjanya juga tidak tersimpan.
+- Servis yang diselesaikan Teknisi dapat dibayar dari kas oleh pemilik melalui rincian kerusakan.
+- Laporan per bulan, per tahun, atau semua waktu dengan saldo berjalan, dalam Excel dan PDF.
+
+### 5.10 Kondisi PC
+- Setiap PC bernilai 0 sampai 100: prosesor 35%, RAM 25%, penyimpanan 20%, usia 10%, keandalan 10%.
+- Empat tingkat: Prima (80 ke atas), Layak (60–79), Perlu upgrade (40–59), Perlu diganti (di bawah 40).
+- Saran upgrade disertai perkiraan nilai sesudahnya. Prosesor yang tidak dikenali tidak ikut dinilai dan diberi keterangan.
+- **Analisa AI** opsional memakai Gemini. Nama orang, lokasi, harga, dan isi keluhan tidak dikirim.
+
+### 5.11 Validasi Umum
 - Tahun beli antara 1990 dan tahun berjalan. Harga dan biaya tidak boleh negatif.
 - Harga ditampilkan dalam format Rupiah, contoh `Rp 6.500.000`.
 - Pesan kesalahan muncul di dekat kolomnya, dan isian tidak hilang saat gagal menyimpan.

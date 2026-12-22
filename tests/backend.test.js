@@ -95,3 +95,34 @@ test('email hanya bila stok rendah; cadangan maksimal 8', () => {
   s.ok(s.A('stok.jenis', tinta)); s.muat(); s.x.g.cekStokHarian(); assert.equal(s.x.email.length, 1); assert.match(s.x.email[0][2], /Magenta: sisa 1/); assert.doesNotMatch(s.x.email[0][2], /Cyan/);
   for (let i = 0; i < 10; i++) s.x.g.cadanganMingguan();
 });
+
+test('kas: hanya pemilik, saldo tidak minus, pembatalan', () => {
+  const s = siap(), a2 = s.baru('admin2', 'Admin'), t = s.baru('budi', 'Teknisi'), H = '2026-01-05', K = (jenis, jumlah, o) => s.A('kas.simpan', { jenis, jumlah, tanggal: H, kategori: 'Umum', ...o });
+  s.ok(K('Saldo awal', 100000)); s.tolak(K('Saldo awal', 5), /sudah diisi/); s.ok(K('Masuk', 50000, { foto: '/9j/AAAA' })); s.tolak(K('Keluar', 150001), /tidak cukup. Tersedia Rp 150.000/); s.tolak(K('Keluar', -5), /antara/); s.ok(K('Keluar', 120000));
+  s.tolak(s.A('kas.batal', { id: 'KS-0001', alasan: 'x' }), /sudah terpakai/); s.ok(s.A('kas.batal', { id: 'KS-0003', alasan: 'x' })); s.tolak(s.A('kas.batal', { id: 'KS-0003', alasan: 'x' }), /sudah/);
+  for (const x of [a2, t]) { assert.equal(s.muat(x).Kas, undefined); for (const r of ['kas.simpan', 'kas.batal', 'kas.servis']) assert.equal(s.api(x, r, {}).code, 'IZIN'); assert.equal(s.api(x, 'foto.ambil', { id: 'KS-0002' }).code, 'IZIN'); }
+  assert.match(s.ok(s.A('foto.ambil', { id: 'KS-0002' })).data, /^data:/);
+  assert.equal(s.api(a2, 'pengguna.reset', { id: 'US-0001' }).code, 'IZIN'); assert.equal(s.api(a2, 'pengguna.simpan', { id: 'US-0001', nama: 'x', username: 'admin', peran: 'Teknisi' }).code, 'IZIN');
+});
+test('jalan pintas kas: penuh, sebagian, dan gagal tanpa jejak', () => {
+  const s = siap(), t = s.baru('budi', 'Teknisi'), a2 = s.baru('admin2', 'Admin'), saldo = () => s.muat().Kas.reduce((n, k) => n + (k.dibatalkan === 'Ya' ? 0 : k.jenis === 'Keluar' ? -k.jumlah : k.jumlah), 0), beli = o => ({ id: 'TN-0001', jumlah: 4, harga_satuan: 85000, toko: 'Maju', tanggal: '2026-01-05', ...o });
+  s.ok(s.A('stok.jenis', tinta)); s.ok(s.A('kas.simpan', { jenis: 'Saldo awal', jumlah: 300000, tanggal: '2026-01-01' }));
+  s.tolak(s.A('stok.beli', beli({ kas_jumlah: 340000 })), /tidak cukup/); s.tolak(s.A('stok.beli', beli({ kas_jumlah: 340001 })), /melebihi/); assert.equal(s.muat().Stok_Tinta[0].stok, 5, 'stok tidak berubah bila kas gagal');
+  s.ok(s.A('stok.beli', beli({ kas_jumlah: 200000 }))); assert.equal(saldo(), 100000); const k = s.muat().Kas[1]; assert.equal(k.total_belanja, 340000); assert.equal(k.ref_id, s.muat().Mutasi_Tinta.at(-1).id);
+  assert.equal(s.api(a2, 'stok.beli', beli({ kas_jumlah: 10 })).code, 'IZIN');
+  s.ok(s.A('aset.simpan', pc({ harga_awal: 50000, kas_jumlah: 50000 }))); assert.equal(saldo(), 50000); s.ok(s.A('aset.simpan', { ...pc({ harga_awal: 50000, kas_jumlah: 50000 }), id: 'PC-0001' })); assert.equal(saldo(), 50000, 'mengubah aset tidak memotong kas');
+  s.ok(s.api(t, 'rusak.lapor', { aset_id: 'PC-0001', keluhan: 'a' })); assert.equal(s.api(t, 'rusak.selesai', { id: 'RK-0001', hasil: 'Selesai', tindakan: 'x', biaya: 30000, kas_jumlah: 1 }).code, 'IZIN');
+  const r = s.ok(s.api(t, 'rusak.selesai', { id: 'RK-0001', hasil: 'Selesai', tindakan: 'x', biaya: 30000 })); assert.equal(r.patch.Kas, undefined);
+  s.ok(s.A('kas.servis', { id: 'RK-0001', kas_jumlah: 20000 })); s.tolak(s.A('kas.servis', { id: 'RK-0001', kas_jumlah: 20000 }), /Paling banyak Rp 10.000/); assert.equal(saldo(), 30000);
+});
+test('AI: kunci tidak bocor, data tanpa nama dan harga', () => {
+  const s = siap(), t = s.baru('budi', 'Teknisi'), kunci = 'KUNCI.uji-' + 'x'.repeat(20); s.ok(s.A('aset.simpan', pc({ lokasi_id: 'LK-0002', pengguna_pc: 'Ibu Rahasia', harga_awal: 7654321 })));
+  assert.equal(s.A('ai.analisa', {}).code, 'AI_KUNCI'); s.tolak(s.A('rahasia.simpan', { kunci: 'SESSION_SECRET', nilai: kunci }), /tidak diizinkan/); s.tolak(s.A('rahasia.simpan', { kunci: 'GEMINI_API_KEY', nilai: 'x' }), /tidak benar/);
+  s.ok(s.A('rahasia.simpan', { kunci: 'GEMINI_API_KEY', nilai: kunci })); assert.equal(s.api(t, 'ai.analisa', {}).code, 'IZIN');
+  s.x.ai.kode = 403; const g = s.tolak(s.A('ai.analisa', {}), /ditolak/); delete s.x.cache.ai_jeda; s.x.ai.kode = 200; const h = s.ok(s.A('ai.analisa', {})); assert.equal(h.data.jumlah_pc, 1); s.tolak(s.A('ai.analisa', {}), /Tunggu/);
+  const { u, o } = s.x.ai.kirim[0]; assert.ok(!u.includes(kunci)); assert.ok(!/Ibu Rahasia|7654321|Kantor TU/.test(o.payload)); const semua = JSON.stringify([g, h, s.api(s.adm, 'data.muat', {}), Object.values(s.x.db()).map(b => b.d())]); assert.ok(!semua.includes(kunci)); assert.equal(s.ok(s.A('data.muat', {})).data.ai.hasil.jumlah_pc, 1); assert.equal(s.ok(s.api(t, 'data.muat', {})).data.ai, undefined);
+});
+test('pembaruan: data lama tetap jalan setelah setup diulang', () => {
+  const s = siap(); s.ok(s.A('aset.simpan', pc())); delete s.x.db().Kas; delete s.x.props.KAS_PEMILIK;
+  assert.equal(s.muat().PC.length, 1, 'sebelum setup ulang aplikasi tetap jalan'); assert.equal(s.A('kas.simpan', {}).code, 'IZIN'); s.x.g.setupAppEnvironment(); assert.deepEqual(s.muat().Kas, []);
+});

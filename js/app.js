@@ -24,7 +24,9 @@ document.addEventListener('submit', async e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (D.contains(t) && t.type !== 'file') kotor = true;
+  const er = t.closest('form')?.querySelector('.err'); if (er) er.textContent = '';
   t.removeAttribute('aria-invalid');
+  const h = t.closest('label')?.querySelector('[data-rp]'); if (h) h.textContent = t.value > 0 ? rp(+t.value) : '';
   if (t.id === 'q') { S.ui.q = t.value; $('#list').innerHTML = P.daftar(); }
   if (t.type === 'range') {
     const w = t.dataset.w, s = S.ui.sel[w];
@@ -44,8 +46,9 @@ document.addEventListener('change', async e => {
     const p = $('#pratinjau'); p.innerHTML = '<p class="s">Menyiapkan foto...</p>';
     try { fotoBaru = await kecilkan(t.files[0]); kotor = true; p.innerHTML = `<img class="foto" style="margin-top:10px" alt="Foto yang dipilih" src="${fotoBaru}">`; } catch (x) { fotoBaru = ''; p.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
   }
+  if (t.id === 'kas_pakai') $('#bk').hidden = t.value !== 'sebagian';
   if (t.id === 'tglisi') u.tglIsi = t.value;
-  const m = { fl: 'fl', fs: 'fs', lapLok: 'lapLok', per: 'per', printer: 'printer' }[t.id];
+  const m = { fl: 'fl', fs: 'fs', lapLok: 'lapLok', per: 'per', kasPer: 'kasPer', kondLok: 'kondLok', printer: 'printer' }[t.id];
   if (m && !D.open) { u[m] = t.value; if (m === 'printer') Object.assign(u, { sel: {}, kid: '' }); if (m === 'fl' || m === 'fs') $('#list').innerHTML = P.daftar(); else render(); }
 });
 // Kembali ke aplikasi setelah beberapa menit: ambil data terbaru, kecuali sedang mengisi sesuatu

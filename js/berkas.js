@@ -118,7 +118,7 @@ async function tulisPdf(l) {
   const p = new jspdf.jsPDF({ orientation: l.kolom.length > 5 ? 'landscape' : 'portrait', format: 'a4' }), cetak = (v, k) => (v === '' ? '' : k.uang ? rp(v) : k.tgl ? tgl(v) : k.angka ? num(v) : String(v ?? ''));
   p.setFont('helvetica', 'bold'); p.setFontSize(15); p.text(l.judul, 14, 16);
   p.setFont('helvetica', 'normal'); p.setFontSize(10); p.setTextColor(90); p.text(`${l.ket}. Dicetak ${tgl(hariIni())}`, 14, 22);
-  p.autoTable({ startY: 27, head: [l.kolom.map(k => k.t)], body: l.baris.map(r => r.map((v, i) => cetak(v, l.kolom[i]))), foot: [[{ content: `${l.total[0]}: ${l.total[1]}`, colSpan: l.kolom.length }]], showFoot: 'lastPage',
+  p.autoTable({ startY: 27, head: [l.kolom.map(k => ({ content: k.t, styles: { halign: k.uang || k.angka ? 'right' : 'left' } }))], body: l.baris.map(r => r.map((v, i) => cetak(v, l.kolom[i]))), foot: [[{ content: `${l.total[0]}: ${l.total[1]}`, colSpan: l.kolom.length }]], showFoot: 'lastPage',
     styles: { fontSize: 9, cellPadding: 2 }, headStyles: { fillColor: [36, 87, 214] }, footStyles: { fillColor: [234, 240, 255], textColor: 20 }, columnStyles: Object.fromEntries(l.kolom.map((k, i) => [i, { halign: k.uang || k.angka ? 'right' : 'left' }])),
     didDrawPage: () => { p.setFontSize(8); p.setTextColor(120); p.text('InfoLab, halaman ' + p.getNumberOfPages(), 14, p.internal.pageSize.getHeight() - 8); } });
   unduh(p.output('blob'), `InfoLab ${l.judul}.pdf`);

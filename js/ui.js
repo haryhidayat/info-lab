@@ -1,12 +1,15 @@
 // Komponen tampilan yang dipakai berulang.
 'use strict';
 const D = $('#d');
-const ic = n => `<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`;
+const ic = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const sh = (l, m) => `<span class="dk">${l}</span><span class="mb">${m}</span>`;           // teks desktop / HP
 const IKON_ST = { Baik: 'ok', Selesai: 'ok', Diperbaiki: 'fix', Rusak: 'warn', Menunggu: 'warn', Tidak: 'x', Keluar: 'out', Dibatalkan: 'x' };
 const st = s => { const k = String(s).split(' ')[0]; return `<span class="st ${k === 'Dibatalkan' ? 'Keluar' : k}">${ic(IKON_ST[k] || 'ok')}${esc(s)}</span>`; };
 const hw = w => `--h:var(--${w})`;
 const dot = w => `<span class="dot ${w}" style="${hw(w)}">${w}</span>`;
+/** Pilihan bayar dari kas. Hanya muncul untuk pemilik kas. */
+const FKas = () => (punyaKas() ? `<div>${F('kas_pakai', 'Pakai uang kas', { op: [['', 'Tidak'], ['penuh', 'Ya, seluruhnya'], ['sebagian', 'Ya, sebagian']], ket: `Saldo kas ${rp(saldoKas())}` })}</div><div id="bk" hidden>${F('kas_jumlah', 'Jumlah dari kas (Rp)', { t: 'number', min: 1, rp: 1 })}</div>` : '');
+const kasDipakai = (f, total) => (f.kas_pakai === 'penuh' ? Math.round(total) : f.kas_pakai === 'sebagian' ? f.kas_jumlah : 0);
 const IKON_ASET = { PC: 'pc', Printer: 'prn', Perangkat_Lain: 'dev' };
 const inisial = n => esc(String(n || '?').split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase());
 
@@ -117,7 +120,7 @@ const F = (id, l, o = {}) => {
   if (o.op) c = `<select id="${id}" name="${id}">${o.op.map(x => { const [v, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}" ${v === o.v ? 'selected' : ''}>${esc(t)}</option>`; }).join('')}</select>`;
   else if (o.ta) c = `<textarea ${at} rows="3" maxlength="500">${esc(o.v)}</textarea>`;
   else c = `<input ${at} type="${o.t || 'text'}" value="${esc(o.v)}" ${o.t === 'number' ? `min="${o.min ?? 0}" ${o.max ? `max="${o.max}"` : ''} step="${o.step ?? 1}" inputmode="decimal"` : ''} ${o.at || ''} autocomplete="${o.ac || 'off'}">`;
-  return `<label data-n="${esc(l)}"><span>${l}${w}</span>${c}${o.ket ? `<small>${o.ket}</small>` : ''}</label>`;
+  return `<label data-n="${esc(l)}"><span>${l}${w}</span>${c}${o.rp ? `<small data-rp>${o.v ? rp(o.v) : ''}</small>` : ''}${o.ket ? `<small>${o.ket}</small>` : ''}</label>`;
 };
 const FSandi = (id, l, ac) => `<label data-n="${l}"><span>${l}</span><span class="lihat"><input id="${id}" name="${id}" type="password" required autocomplete="${ac}" autocapitalize="none"><button type="button" data-a="lihatSandi" data-k="${id}">Lihat</button></span></label>`;
 const FFoto = ada => `<div><label class="pilihfoto">${ic('kamera')}<span>${ada ? 'Ganti foto' : 'Tambah foto'}</span><input type="file" accept="image/*" id="foto"></label><div id="pratinjau"></div></div>`;

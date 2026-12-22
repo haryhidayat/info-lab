@@ -355,3 +355,23 @@ ol.langkah{margin:0;padding-left:22px;display:grid;gap:10px}
   .top .logo{flex:1}
   .kosong{padding:20px 8px}
 }
+
+/* ===== Kas dan kondisi PC ===== */
+.saldo{font-size:clamp(30px,8vw,44px);font-weight:800;line-height:1.2;letter-spacing:-.02em;margin-bottom:14px}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px}
+.li.batal b{text-decoration:line-through;color:var(--mut)}
+.lg{display:inline-flex;align-items:center;gap:6px}
+.lg::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--h)}
+.ps p{flex:1;margin:0;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;min-height:0}
+.ps i{flex:0 1 18px;margin:0}
+.kg{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:13px;color:var(--mut);border-radius:10px;padding:4px 2px}
+.kg b{font-size:17px}
+.kg i{max-width:44px}
+.kg span{display:flex;align-items:center;justify-content:center;gap:4px;line-height:1.25;min-height:34px;margin-top:4px;color:var(--ink);font-weight:600}
+.kg svg{width:14px;height:14px;flex:none}
+.kg[aria-pressed=true]{background:var(--soft)}
+.skor{display:inline-flex;align-items:center;gap:6px;background:var(--sb);color:var(--sc);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}
+.skor b{font-size:15px;display:inline}
+.rel{background:#e9edf4;border-radius:0 4px 4px 0}
+.hb:has(.rel){grid-template-columns:var(--lw) minmax(0,1fr) 36px}
+@media(max-width:767px){.kg svg{display:none}.kg{font-size:12px}.cols:has(.kg){height:150px}}

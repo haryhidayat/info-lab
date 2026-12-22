@@ -1,7 +1,7 @@
 // Tiruan layanan Google Apps Script untuk menguji backend/Kode.gs di Node.
 const crypto = require('crypto'), fs = require('fs'), path = require('path'), vm = require('vm');
 module.exports = function buat() {
-  const props = {}, cache = {}, files = {}, log = [], email = [], pemicu = [];
+  const props = {}, cache = {}, files = {}, log = [], email = [], pemicu = [], ai = { kirim: [], kode: 200, teks: JSON.stringify({ ringkasan: 'Sebagian besar PC layak.', prioritas: [{ kelompok: 'PC <b>HDD</b>', jumlah: 6, tindakan: 'Ganti ke SSD', alasan: 'Penyimpanan lambat' }] }) };
   let n = 0;
   const bt = b => [...b].map(x => (x > 127 ? x - 256 : x)), buf = x => (typeof x === 'string' ? Buffer.from(x) : Buffer.from(x.map(v => v & 255)));
   const sheet = nama => {
@@ -31,6 +31,7 @@ module.exports = function buat() {
       newBlob: b => ({ getDataAsString: () => buf(b).toString(), getBytes: () => b }), formatDate: d => new Date(d.getTime() + 7 * 36e5).toISOString().slice(0, 10) },
     SpreadsheetApp: { openById: id => buku[id], create: () => { const b = mkBuku(); b.insertSheet('Sheet1'); berkas('ss', {}); files[b.id] = berkas('db', {}); return b; }, flush() {} },
     DriveApp: { createFolder: folder, getFolderById: id => files[id], getFileById: id => files[id] || (() => { throw Error('tidak ada'); })() },
+    UrlFetchApp: { fetch: (u, o) => { ai.kirim.push({ u, o }); return { getResponseCode: () => ai.kode, getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ text: ai.teks }] } }] }) }; } },
     MailApp: { sendEmail: (...a) => email.push(a) }, Logger: { log: s => log.push(s) },
     ScriptApp: { WeekDay: { SUNDAY: 7 }, getProjectTriggers: () => pemicu.map(h => ({ getHandlerFunction: () => h })), newTrigger: h => { const o = { timeBased: () => o, everyDays: () => o, atHour: () => o, onWeekDay: () => o, create: () => pemicu.push(h) }; return o; } },
     ContentService: { MimeType: { JSON: 1 }, createTextOutput: s => ({ s, setMimeType() { return this; } }) } };
@@ -38,5 +39,5 @@ module.exports = function buat() {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../backend/Kode.gs'), 'utf8'), g);
   g.setupAppEnvironment();
   const db = () => buku[props.SPREADSHEET_ID].s;
-  return { g, props, log, email, pemicu, files, db, sandiAwal: log.find(l => l.startsWith('Kata sandi')).split(': ')[1], kirim: body => JSON.parse(g.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).s) };
+  return { g, ai, cache, props, log, email, pemicu, files, db, sandiAwal: log.find(l => l.startsWith('Kata sandi')).split(': ')[1], kirim: body => JSON.parse(g.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).s) };
 };

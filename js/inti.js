@@ -14,16 +14,16 @@ const unik = a => [...new Set(a)];
 const WARNA = { C: 'Cyan', M: 'Magenta', Y: 'Yellow', K: 'Black' };
 const DISK = ['SSD SATA', 'SSD NVMe', 'HDD', 'SSD + HDD'];
 const KAT = { Lab: 'PC Lab', Kantor: 'PC Kantor', Printer: 'Printer', Perangkat_Lain: 'Perangkat lain' };
-const TABEL = ['Lokasi', 'PC', 'Printer', 'Perangkat_Lain', 'Riwayat_Kerusakan', 'Stok_Tinta', 'Mutasi_Tinta', 'Pengisian_Tinta', 'Pengguna'];
+const TABEL = ['Lokasi', 'PC', 'Printer', 'Perangkat_Lain', 'Riwayat_Kerusakan', 'Stok_Tinta', 'Mutasi_Tinta', 'Pengisian_Tinta', 'Kas', 'Pengguna'];
 
 /* ---------- keadaan ---------- */
 const S = {
-  token: '', saya: null, email: '', siap: false, sementara: false, sibuk: false, luring: false, versi: 0, dimuat: 0,
+  token: '', saya: null, email: '', ai: {}, siap: false, sementara: false, sibuk: false, luring: false, versi: 0, dimuat: 0,
   db: Object.fromEntries(TABEL.map(t => [t, []])),
   v: 'beranda',
-  ui: { kat: 'Lab', lihat: 'denah', lab: '', q: '', fl: '', fs: '', tinta: 'isi', printer: '', sel: {}, tglIsi: '', rusak: 'buka', lap: 'aset', lapLok: '', per: '12' }
+  ui: { kat: 'Lab', lihat: 'denah', lab: '', q: '', fl: '', fs: '', tinta: 'isi', printer: '', sel: {}, tglIsi: '', rusak: 'buka', lap: 'aset', lapLok: '', per: '12', kasPer: hariIni().slice(0, 7), grade: '', kondLok: '' }
 };
-const adm = () => S.saya?.peran === 'Admin', tek = () => S.saya?.peran !== 'Pimpinan', hrg = () => S.saya?.peran !== 'Teknisi';
+const adm = () => S.saya?.peran === 'Admin', tek = () => S.saya?.peran !== 'Pimpinan', hrg = () => S.saya?.peran !== 'Teknisi', punyaKas = () => !!S.saya?.kas;
 
 /* ---------- data turunan ---------- */
 const lok = id => S.db.Lokasi.find(l => l.id === id) || { nama: 'Lokasi dihapus', jenis: 'Kantor' };
@@ -60,10 +60,10 @@ const Simpan = {
   hapus(k) { try { localStorage.removeItem('infolab_' + k); } catch { /* abaikan */ } }
 };
 const HARGA = ['harga_awal', 'harga_satuan', 'toko', 'biaya'];
-/** Salinan untuk tampilan awal yang cepat. Harga dan daftar pengguna tidak ikut disimpan. */
+/** Salinan untuk tampilan awal yang cepat. Harga, kas, dan daftar pengguna tidak ikut disimpan. */
 function simpanSalinan() {
   const db = {};
-  TABEL.filter(t => t !== 'Pengguna').forEach(t => { db[t] = S.db[t].map(o => { const r = { ...o }; HARGA.forEach(k => delete r[k]); return r; }); });
+  TABEL.filter(t => t !== 'Pengguna' && t !== 'Kas').forEach(t => { db[t] = S.db[t].map(o => { const r = { ...o }; HARGA.forEach(k => delete r[k]); return r; }); });
   Simpan.taruh('data', { saya: S.saya, db });
 }
 
@@ -109,7 +109,7 @@ async function muat(segar) {
     let j, v;
     do { v = S.versi; j = await api('data.muat', { segar: !!segar }); } while (v !== S.versi);  // ada simpanan saat memuat: ulangi
     TABEL.forEach(t => { S.db[t] = j.data.tabel[t] || []; });
-    S.saya = j.data.saya; S.email = j.data.email_notif || '';
+    S.saya = j.data.saya; S.email = j.data.email_notif || ''; S.ai = j.data.ai || {};
     S.siap = true; S.sementara = S.luring = false; S.dimuat = Date.now();
     simpanSalinan();
   } catch (e) {
@@ -120,7 +120,7 @@ async function muat(segar) {
 }
 function masukDengan(d) { S.token = d.token; S.saya = d.saya; Simpan.taruh('token', d.token); }
 function keluar(pesan) {
-  S.token = ''; S.saya = null; S.siap = false; S.ui.sel = {}; TABEL.forEach(t => { S.db[t] = []; });
+  S.token = ''; S.saya = null; S.siap = false; S.ai = {}; S.ui.sel = {}; TABEL.forEach(t => { S.db[t] = []; });
   Simpan.hapus('token'); Simpan.hapus('data');
   if (D.open) D.close();
   render(); if (pesan) toast(pesan);

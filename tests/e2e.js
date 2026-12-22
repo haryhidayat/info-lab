@@ -64,16 +64,27 @@ const srv = http.createServer((q, r) => {
     for (const l of ['aset', 'rusak', 'pakai', 'beli']) { await db(() => 0); await ke('laporan'); await klik(`[data-a=lap][data-k=${l}]`); for (const a of ['lapPdf', 'lapExcel']) { [d] = await Promise.all([p.waitForEvent('download'), klik(`[data-a=${a}]`)]); assert(fs.statSync(await d.path()).size > 3000); if (OUT && a === 'lapPdf') await d.saveAs(`${OUT}/${nama}-${l}.pdf`); } } await foto('laporan');
     // keluar dan kembali
     await db(() => { X.aset('PC-0005'); }); await klik('[data-a=keluarkan]'); await kirim(); await toast('ditandai keluar'); assert.equal(await db(() => A('PC-0005').status), 'Keluar'); await db(() => { X.aset('PC-0005'); }); await klik('[data-a=kembali]'); await kirim(); await toast('aktif kembali');
+    // kas: saldo awal, masuk, jalan pintas sebagian, batal, unduhan
+    await ke('kas'); await foto('kas-kosong'); await klik('[data-a=kasBaru]'); await isi({ jumlah: 500000 }); assert.match(await p.textContent('[data-rp]'), /Rp 500\.000/); await kirim(); await toast('Saldo kas Rp 500.000');
+    await p.waitForTimeout(150); await klik('[data-a=kasBaru][data-k=Masuk]'); await isi({ jumlah: 250000, kategori: 'Iuran', keterangan: 'Iuran kelas X' }); await foto('kas-form'); await kirim(); await toast('Saldo kas Rp 750.000');
+    await db(() => { S.ui.tinta = 'stok'; }); await ke('tinta'); await db(() => X.beli('TN-0004')); await isi({ jumlah: 4, harga_satuan: 85000, toko: 'Toko Maju', kas_pakai: 'sebagian' }); await kirim(); assert.match(await p.textContent('#er'), /kas.* wajib/i); await isi({ kas_jumlah: 200000 }); await foto('beli-kas'); await kirim(); await toast('Stok'); assert.equal(await db(() => saldoKas()), 550000);
+    await db(() => X.rusak('RK-0001')); await klik('[data-a=kasServis]'); await kirim(); await toast('Saldo kas Rp 500.000');
+    await db(() => { S.ui.kasPer = ''; }); await ke('kas'); await p.waitForTimeout(100); await foto('kas'); if (OUT) await p.screenshot({ path: `${OUT}/${nama}-kas-penuh.png`, fullPage: true });
+    for (const a of ['kasPdf', 'kasExcel']) { [d] = await Promise.all([p.waitForEvent('download'), klik(`[data-a=${a}]`)]); if (OUT) await d.saveAs(`${OUT}/${nama}-${a}${a === 'kasPdf' ? '.pdf' : '.xlsx'}`); }
+    await db(() => X.kasLihat('KS-0003')); assert.match(await p.textContent('#d'), /Dari sumber lain\s*Rp 140\.000/); await foto('kas-rinci'); await klik('[data-a=kasBatal]'); await isi({ alasan: 'Salah' }); await kirim(); await toast('Saldo kas Rp 700.000');
+    // kondisi PC dan AI
+    await ke('kondisi'); await foto('kondisi'); assert.equal(await db(() => semuaNilai().length), 34); await klik('[data-a=grade]'); await klik('[data-a=grade][data-k=""]').catch(() => { }); await db(() => { S.ui.grade = ''; render(); });
+    await klik('[data-a=kunciAi]'); await foto('kunci-ai'); await isi({ nilai: 'KUNCI-UJI-' + '1'.repeat(20) }); await kirim(); await toast('terpasang'); await klik('[data-a=analisa]'); await toast('Analisa selesai'); assert.match(await p.textContent('#ai'), /PC <b>HDD<\/b>/); if (OUT) await p.screenshot({ path: `${OUT}/${nama}-kondisi-penuh.png`, fullPage: true }); await db(() => X.aset('PC-0004')); await foto('nilai-rinci'); await klik('#d [data-a=tutup]');
     // pengaturan: pengguna baru
     await ke('pengaturan'); await klik('.lnk[data-a=pengguna]'); await isi({ nama: 'Budi', username: 'budi', peran: 'Teknisi' }); await kirim(); await p.waitForSelector('.sandi'); const sd = await p.textContent('.sandi'); await foto('sandi-sementara'); await klik('#d [data-a=tutup]'); await p.waitForFunction(() => !D.open); await foto('pengaturan');
     await klik('.lnk[data-a=lokasi]'); await isi({ nama: 'Lab Bahasa', jenis: 'Lab', susunan_kursi: 'A:4,B:4,C:3,Guru:A-B' }); await kirim(); await toast('Lokasi tersimpan'); await db(() => { S.ui.lab = S.db.Lokasi.at(-1).id; S.ui.kat = 'Lab'; S.ui.lihat = 'denah'; }); await ke('aset'); await foto('lab-dua'); await db(() => { S.ui.lab = ''; S.ui.lihat = 'daftar'; render(); }); await foto('daftar'); await p.fill('#q', 'acer'); assert(await db(() => document.querySelectorAll('#list tbody tr').length) < 34);
     // panel tutup dengan Escape dan isian belum disimpan; muat ulang tetap masuk
-    await ke('beranda'); await foto('beranda'); assert(!(await db(() => localStorage.infolab_data)).includes('7250000'), 'harga tidak disimpan di perangkat');
+    await ke('beranda'); await foto('beranda'); const simpan = await db(() => localStorage.infolab_data); assert(!simpan.includes('7250000') && !simpan.includes('Iuran'), 'harga dan kas tidak disimpan di perangkat');
     telat = 900; await p.reload(); await p.waitForSelector('#app h1'); assert.match(await p.textContent('#m'), /…/); await p.waitForFunction(() => !S.sementara); telat = 40;
     await ke('kerusakan'); await ke('laporan'); await p.goBack(); await p.waitForFunction(() => S.v === 'kerusakan');
     // Teknisi
     await ke('pengaturan'); await klik('[data-a=keluarAkun]'); await p.waitForSelector('#fmasuk'); assert.equal(await db(() => localStorage.infolab_data), undefined); await p.goto(B); await masuk('budi', sd, 'sandibudi1'); await p.waitForFunction(() => S.siap && !S.sibuk);
-    for (const v of ['beranda', 'aset', 'kerusakan', 'tinta', 'pengaturan', 'laporan', 'lainnya']) { await ke(v); assert(!/Rp |Toko Maju/.test(await p.textContent('#m')), 'harga tampil untuk Teknisi di ' + v); }
+    for (const v of ['beranda', 'aset', 'kerusakan', 'tinta', 'pengaturan', 'laporan', 'kas', 'kondisi', 'lainnya']) { await ke(v); assert(!/Rp |Toko Maju/.test(await p.textContent('#m')), 'harga tampil untuk Teknisi di ' + v); }
     assert.equal(await db(() => S.v), 'lainnya'); assert.equal(await p.locator('[data-k=laporan]').count(), 0); await ke('beranda'); await foto('teknisi');
     assert.deepEqual(galat, []); console.log('lulus', nama); await ctx.close();
   };
